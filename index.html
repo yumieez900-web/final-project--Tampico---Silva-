@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ClubOrg</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#home">✦ Club<span>Org</span></a>
+      <nav>
+        <a href="#home">Home</a>
+        <a href="#discover">Discover</a>
+        <a href="#my-clubs">My clubs</a>
+      </nav>
+      <div class="user-actions">
+        <span id="welcomeUser" class="welcome"></span>
+        <button id="accountBtn" class="avatar" title="Account">?</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" id="home">
+        <div>
+          <p class="eyebrow">YOUR CAMPUS. YOUR COMMUNITY.</p>
+          <h1>Find your <span>people.</span><br />Make space to shine.</h1>
+          <p class="hero-text">
+            Create a club, share your moments, keep everyone in the loop, and
+            build something together.
+          </p>
+          <div class="hero-actions">
+            <button class="btn primary" id="heroCreate">
+              ＋ Create a club
+            </button>
+            <a class="btn ghost" href="#discover">Explore clubs ↓</a>
+          </div>
+          <div class="hero-stats">
+            <div><b id="statClubs">0</b><small>Clubs created</small></div>
+            <div><b id="statMembers">0</b><small>Community members</small></div>
+            <div><b>✦</b><small>One campus universe</small></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="feed">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"></p>
+            <h2>Clubs <span>feed</span></h2>
+            <p class="muted">
+              See public posts shared by clubs and their members.
+            </p>
+          </div>
+        </div>
+        <div id="feedGrid" class="feed-grid">
+          <div class="empty-state">
+            <div>✧</div>
+            <h3>Your feed is waiting</h3>
+            <p>
+              Public club posts will appear here once members start sharing.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="discover">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">FIND YOUR COMMUNITY</p>
+            <h2>Discover <span>clubs</span></h2>
+            <p class="muted">Browse clubs created by your campus community.</p>
+          </div>
+          <button class="btn primary" id="createBtn">＋ Create a club</button>
+        </div>
+        <div class="toolbar">
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="⌕ Search clubs or interests..."
+          />
+          <select id="categoryFilter">
+            <option value="All">All categories</option>
+            <option>Arts</option>
+            <option>Academic</option>
+            <option>Technology</option>
+            <option>Sports</option>
+            <option>Community</option>
+            <option>Media</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div id="clubGrid" class="club-grid"></div>
+      </section>
+
+      <section class="section" id="my-clubs">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">YOUR SPACE</p>
+            <h2>My <span>clubs</span></h2>
+            <p class="muted">Clubs you created or joined.</p>
+          </div>
+        </div>
+        <div id="myClubs"></div>
+      </section>
+
+      <footer>
+        <a class="brand" href="#home">✦ Club<span>Org</span></a>
+        <p>Made for students, powered by community.</p>
+        <small>ClubOrg · Tampico & Silva · Front-end demo</small>
+      </footer>
+    </main>
+
+    <div class="modal-backdrop" id="modalBackdrop">
+      <section class="modal" role="dialog" aria-modal="true">
+        <button class="close-btn" id="closeModal">×</button>
+        <div id="modalContent"></div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <script src="script.js"></script>
+  </body>
+</html>
