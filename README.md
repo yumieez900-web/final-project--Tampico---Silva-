@@ -30,3 +30,9 @@ Club Management Dashboard – Allows users to create and manage school clubs in 
 
 - Tampico, Khrizezyra – UI/UX Designer and Front-End Developer
 - Silva, Rhoanne – UI/UX Designer and Front-End Developer
+
+## 🌐 Live Link
+
+Check out the live website here:
+
+[**ClubORG – Live Website**](https://yumieez900-web.github.io/final-project--Tampico---Silva-/)
