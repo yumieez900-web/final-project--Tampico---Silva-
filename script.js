@@ -36,6 +36,117 @@ const esc = (s) =>
 
 const uid = () => "id" + Date.now() + Math.random().toString(16).slice(2);
 
+
+
+// =========================================================
+// NOTIFICATIONS — stored on each user's account
+// =========================================================
+
+function saveUserNotifications(user) {
+  if (!user) return;
+
+  users = users.map((u) => (u.id === user.id ? user : u));
+  set("cluborg-users", users);
+
+  if (currentUser?.id === user.id) {
+    currentUser = user;
+    set("cluborg-current-user", currentUser);
+  }
+}
+
+function addUserNotification(userId, title, message, clubId = "") {
+  if (!userId) return;
+
+  const recipient = users.find((u) => u.id === userId);
+  if (!recipient) return;
+
+  if (!Array.isArray(recipient.notifications)) {
+    recipient.notifications = [];
+  }
+
+  recipient.notifications.unshift({
+    id: uid(),
+    title,
+    message,
+    clubId,
+    createdAt: Date.now(),
+    read: false,
+  });
+
+  recipient.notifications = recipient.notifications.slice(0, 50);
+  saveUserNotifications(recipient);
+  renderNotifications();
+}
+
+function notifyOtherClubMembers(club, title, message) {
+  if (!club || !Array.isArray(club.members)) return;
+
+  club.members.forEach((member) => {
+    if (member.id !== currentUser?.id) {
+      addUserNotification(member.id, title, message, club.id);
+    }
+  });
+}
+
+function renderNotifications() {
+  const count = $("#notificationCount");
+  const list = $("#notificationList");
+  const button = $("#notificationBtn");
+
+  if (!count || !list || !button) return;
+
+  const savedUser = currentUser
+    ? users.find((u) => u.id === currentUser.id)
+    : null;
+
+  const notifications = Array.isArray(savedUser?.notifications)
+    ? savedUser.notifications
+    : [];
+
+  const unread = notifications.filter((item) => !item.read).length;
+  count.textContent = unread ? String(unread) : "";
+  count.style.display = unread ? "inline-flex" : "none";
+
+  button.title = currentUser
+    ? "Notifications"
+    : "Log in to view notifications";
+
+  if (!currentUser) {
+    list.innerHTML =
+      '<p class="notification-empty">Log in to view your notifications.</p>';
+    return;
+  }
+
+  if (!notifications.length) {
+    list.innerHTML =
+      '<p class="notification-empty">You\'re all caught up!</p>';
+    return;
+  }
+
+  list.innerHTML = notifications.map((item) => `
+    <div class="notification-item ${item.read ? "" : "unread"}">
+      <p><strong>${esc(item.title)}</strong></p>
+      <p>${esc(item.message)}</p>
+      <small>${new Date(item.createdAt).toLocaleString()}</small>
+    </div>
+  `).join("");
+}
+
+function markAllNotificationsRead() {
+  if (!currentUser) return;
+
+  const user = users.find((u) => u.id === currentUser.id);
+  if (!user || !Array.isArray(user.notifications)) return;
+
+  user.notifications.forEach((item) => {
+    item.read = true;
+  });
+
+  saveUserNotifications(user);
+  renderNotifications();
+}
+
+
 // ✦ CHANGED: save() now tells you if the browser storage is full
 function save() {
   try {
@@ -94,6 +205,7 @@ function updateHeader() {
     $("#accountBtn").style.backgroundImage = "";
     $("#accountBtn").style.color = "#281744";
   }
+  renderNotifications();
 }
 
 // =========================================================
@@ -153,6 +265,8 @@ function startSession(user, message) {
   render();
 
   toast(message);
+
+  renderNotifications();
 }
 
 // opens the login/sign-up screen, or the profile if logged in
@@ -1091,6 +1205,13 @@ function joinRequestForm(c) {
       decidedAt: null,
     });
 
+    addUserNotification(
+  c.creatorId,
+  "New join request",
+  `${currentUser.name} requested to join ${c.name}.`,
+  c.id
+);
+
     save();
     render();
 
@@ -1971,6 +2092,13 @@ function wireTab() {
         r.decidedBy = currentUser.name;
         r.decidedAt = Date.now();
 
+        addUserNotification(
+         r.userId,
+        "Join request accepted",
+         `Your request to join ${c.name} was accepted. Welcome to the club!`,
+          c.id
+);
+
         save();
         render();
         renderDetail();
@@ -1997,7 +2125,13 @@ function wireTab() {
         r.status = "declined";
         r.decidedBy = currentUser.name;
         r.decidedAt = Date.now();
-
+        
+        addUserNotification(
+         r.userId,
+       "Join request update",
+       `Your request to join ${c.name} was declined.`,
+         c.id
+);
         save();
         render();
         renderDetail();
@@ -2225,28 +2359,40 @@ function wireTab() {
       };
     });
 
+
   // CREATE TASKS
 
-  const tf = $("#taskForm");
+const tf = $("#taskForm");
 
-  if (tf) {
-    tf.onsubmit = (e) => {
-      e.preventDefault();
+if (tf) {
+  tf.onsubmit = (e) => {
+    e.preventDefault();
 
-      const f = new FormData(tf);
+    const f = new FormData(tf);
+    const taskTitle = f.get("title").trim();
 
-      c.tasks.push({
-        id: uid(),
-        title: f.get("title"),
-        date: f.get("date"),
-        done: false,
-        authorId: currentUser.id,
-      });
+    if (!taskTitle) return;
 
-      save();
-      renderDetail();
-    };
-  }
+    c.tasks.push({
+      id: uid(),
+      title: taskTitle,
+      date: f.get("date"),
+      done: false,
+      authorId: currentUser.id,
+    });
+
+    notifyOtherClubMembers(
+      c,
+      "New club task",
+      `${currentUser.name} added a task: ${taskTitle}`
+    );
+
+    save();
+    renderDetail();
+
+    toast("Task added!");
+  };
+}
 
   // COMPLETE TASKS
 
@@ -2258,6 +2404,12 @@ function wireTab() {
 
         if (t) {
           t.done = b.checked;
+
+          notifyOtherClubMembers(
+  c,
+  b.checked ? "Task completed" : "Task reopened",
+  `${currentUser.name} ${b.checked ? "completed" : "reopened"} the task: ${t.title}`
+);
           save();
           renderDetail();
         }
@@ -2586,6 +2738,44 @@ $("#modalBackdrop")?.addEventListener("click", (e) => {
 
 $("#accountBtn")?.addEventListener("click", () => accountForm("login"));
 
+// NOTIFICATION BUTTONS
+
+$("#notificationBtn")?.addEventListener("click", () => {
+  if (!currentUser) {
+    accountForm("login");
+    toast("Please log in to view your notifications.");
+    return;
+  }
+
+  const panel = $("#notificationPanel");
+  panel?.classList.toggle("show");
+
+  $("#notificationBtn")?.setAttribute(
+    "aria-expanded",
+    panel?.classList.contains("show") ? "true" : "false"
+  );
+
+  renderNotifications();
+});
+
+$("#markAllRead")?.addEventListener(
+  "click",
+  markAllNotificationsRead
+);
+
+document.addEventListener("click", (e) => {
+  const wrapper = $(".notification-wrapper");
+  const panel = $("#notificationPanel");
+
+  if (wrapper && panel && !wrapper.contains(e.target)) {
+    panel.classList.remove("show");
+
+    $("#notificationBtn")?.setAttribute(
+      "aria-expanded",
+      "false"
+    );
+  }
+});
 // CREATE BUTTONS
 
 $("#createBtn")?.addEventListener("click", createForm);
@@ -2601,3 +2791,4 @@ $("#categoryFilter")?.addEventListener("change", render);
 // START WEBSITE
 
 render();
+renderNotifications();
